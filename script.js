@@ -1,445 +1,867 @@
 /**
- * SCRIPT UNDANGAN NATAL GBI KARANG MULYA
- * - Dynamic URL Guest Name Parser (?to=Nama+Tamu)
- * - Canvas Falling Snow Animation
- * - Christmas Carol Synthesizer & Audio Player (Web Audio API fallback)
- * - Real-time Countdown Timer (1 Desember 2026, 17:00 WIB)
- * - Lightbox Image Modal
- * - Interactive RSVP & Guestbook (LocalStorage + API PHP)
- * - Committee WhatsApp Broadcast Generator
+ * APLIKASI TWIBBON PERAYAAN NATAL 2026 — GBI KARANG MULYA
+ * - Interactive Canvas Editor (Drag, Pinch-to-Zoom, Wheel Zoom, Rotate, Flip, Filters)
+ * - Smart Inner-Wreath Masking + Background Color Options
+ * - Built-in GBI Karang Mulya Twibbon + Add Custom PNG Twibbons (persisted in localStorage)
+ * - High-Resolution Export (2x HD PNG) + Mobile Preview Modal + Web Share API + WA Caption
  */
 
 document.addEventListener('DOMContentLoaded', () => {
+  // =========================================================================
+  // 1. ELEMENTS
+  // =========================================================================
+  const canvas = document.getElementById('twibbonCanvas');
+  const ctx = canvas.getContext('2d');
+  const canvasWrapper = document.getElementById('canvasWrapper');
+  const photoInput = document.getElementById('photoInput');
+  const addTwibbonInput = document.getElementById('addTwibbonInput');
 
-  // ==========================================================
-  // 1. GUEST NAME PARSER FROM URL
-  // ==========================================================
-  const urlParams = new URLSearchParams(window.location.search);
-  const rawGuestName = urlParams.get('to') || urlParams.get('nama') || urlParams.get('yth') || '';
-  
-  let formattedGuestName = 'Saudara/i yang Terkasih';
-  if (rawGuestName.trim() !== '') {
-    // Capitalize words nicely
-    formattedGuestName = decodeURIComponent(rawGuestName)
-      .replace(/\+/g, ' ')
-      .trim();
-  }
+  const uploadBtnText = document.getElementById('uploadBtnText');
+  const btnSamplePhoto = document.getElementById('btnSamplePhoto');
+  const btnDownload = document.getElementById('btnDownload');
+  const btnResetPhoto = document.getElementById('btnResetPhoto');
 
-  const guestNameCover = document.getElementById('guestNameCover');
-  const rsvpNameInput = document.getElementById('rsvpName');
-  const inputGuestWA = document.getElementById('inputGuestWA');
-  const inputBaseUrl = document.getElementById('inputBaseUrl');
+  const zoomRange = document.getElementById('zoomRange');
+  const zoomValue = document.getElementById('zoomValue');
+  const btnZoomOut = document.getElementById('btnZoomOut');
+  const btnZoomIn = document.getElementById('btnZoomIn');
 
-  if (guestNameCover) guestNameCover.textContent = formattedGuestName;
-  if (rsvpNameInput && rawGuestName) rsvpNameInput.value = formattedGuestName;
-  if (inputGuestWA && rawGuestName) inputGuestWA.value = formattedGuestName;
+  const rotateRange = document.getElementById('rotateRange');
+  const rotateValue = document.getElementById('rotateValue');
+  const btnRotateLeft = document.getElementById('btnRotateLeft');
+  const btnRotateRight = document.getElementById('btnRotateRight');
 
-  // Set default current base URL for sharing
-  if (inputBaseUrl) {
-    let currentUrl = window.location.href.split('?')[0];
-    if (currentUrl.startsWith('file:///')) {
-      currentUrl = 'http://localhost/undanganNatal';
-    }
-    inputBaseUrl.value = currentUrl;
-  }
+  const btnFlipH = document.getElementById('btnFlipH');
+  const btnCenter = document.getElementById('btnCenter');
+  const btnRemovePhoto = document.getElementById('btnRemovePhoto');
 
-  // ==========================================================
-  // 2. GOOGLE CALENDAR LINK
-  // ==========================================================
-  const btnCalendar = document.getElementById('btnCalendar');
-  if (btnCalendar) {
-    const title = encodeURIComponent("Ibadah Perayaan Natal GBI Karang Mulya");
-    const details = encodeURIComponent("Ibadah Perayaan Natal GBI Karang Mulya\nTema: 'Terang di Tengah Kegelapan' (Yohanes 1:5)\nPembicara: Isno Pandowo, S.H., M.H., CGCAE");
-    const location = encodeURIComponent("Gedung Gereja GBI Karang Mulya");
-    // 1 Des 2026 17:00 WIB = 1 Des 2026 10:00 UTC
-    const dates = "20261201T100000Z/20261201T140000Z";
-    btnCalendar.href = `https://calendar.google.com/calendar/render?action=TEMPLATE&text=${title}&dates=${dates}&details=${details}&location=${location}`;
-  }
+  const filterPills = document.getElementById('filterPills');
+  const bgSwatches = document.getElementById('bgSwatches');
+  const toggleInnerMask = document.getElementById('toggleInnerMask');
+  const maskToggleWrap = document.getElementById('maskToggleWrap');
 
-  // ==========================================================
-  // 3. SNOW PARTICLES CANVAS
-  // ==========================================================
-  const canvas = document.getElementById('snowCanvas');
-  if (canvas) {
-    const ctx = canvas.getContext('2d');
-    let width = (canvas.width = window.innerWidth);
-    let height = (canvas.height = window.innerHeight);
+  const framesList = document.getElementById('framesList');
+  const activeFrameTitle = document.getElementById('activeFrameTitle');
+  const aspectBadge = document.getElementById('aspectBadge');
 
-    window.addEventListener('resize', () => {
-      width = canvas.width = window.innerWidth;
-      height = canvas.height = window.innerHeight;
-    });
+  const userNameInput = document.getElementById('userNameInput');
+  const captionOutput = document.getElementById('captionOutput');
+  const btnCopyCaption = document.getElementById('btnCopyCaption');
+  const btnShareWA = document.getElementById('btnShareWA');
+  const copyToast = document.getElementById('copyToast');
 
-    const flakes = [];
-    const numFlakes = Math.min(width > 600 ? 55 : 30, 60);
+  // Modals
+  const resultModal = document.getElementById('resultModal');
+  const closeResultModal = document.getElementById('closeResultModal');
+  const resultPreviewImg = document.getElementById('resultPreviewImg');
+  const directDownloadLink = document.getElementById('directDownloadLink');
+  const btnNativeShare = document.getElementById('btnNativeShare');
 
-    for (let i = 0; i < numFlakes; i++) {
-      flakes.push({
-        x: Math.random() * width,
-        y: Math.random() * height,
-        r: Math.random() * 2.8 + 1,
-        d: Math.random() * 1.5 + 0.5,
-        opacity: Math.random() * 0.7 + 0.3,
-        sway: Math.random() * 0.02
-      });
-    }
+  const addFrameModal = document.getElementById('addFrameModal');
+  const closeAddFrameModal = document.getElementById('closeAddFrameModal');
+  const btnCancelAddFrame = document.getElementById('btnCancelAddFrame');
+  const btnConfirmAddFrame = document.getElementById('btnConfirmAddFrame');
+  const newFramePreview = document.getElementById('newFramePreview');
+  const newFrameName = document.getElementById('newFrameName');
 
-    let angle = 0;
-    function renderSnow() {
-      ctx.clearRect(0, 0, width, height);
-      ctx.fillStyle = 'rgba(255, 255, 255, 0.8)';
-      angle += 0.01;
+  // =========================================================================
+  // 2. STATE
+  // =========================================================================
+  const CUSTOM_FRAMES_KEY = 'gbi_twibbon_custom_frames_v1';
 
-      for (let i = 0; i < flakes.length; i++) {
-        const f = flakes[i];
-        ctx.beginPath();
-        ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
-        ctx.fillStyle = `rgba(255, 255, 255, ${f.opacity})`;
-        ctx.fill();
-
-        f.y += f.d;
-        f.x += Math.sin(angle + f.r) * 0.6;
-
-        if (f.y > height) {
-          f.y = -5;
-          f.x = Math.random() * width;
-        }
-      }
-      requestAnimationFrame(renderSnow);
-    }
-    renderSnow();
-  }
-
-  // ==========================================================
-  // 4. CHRISTMAS CAROL MUSIC (Web Audio API Synth & File Player)
-  // ==========================================================
-  class ChristmasMusicPlayer {
-    constructor() {
-      this.isPlaying = false;
-      this.audio = new Audio('assets/audio/natal.mp3');
-      this.audio.loop = true;
-      this.synthContext = null;
-      this.synthActive = false;
-      this.currentTimeout = null;
-
-      // Melody: "Silent Night" (Malam Kudus) notes and durations
-      // [Frequency in Hz, Duration in ms]
-      this.melody = [
-        [392.00, 750], [440.00, 250], [392.00, 500], // Sol La Sol
-        [329.63, 1500],                               // Mi
-        [392.00, 750], [440.00, 250], [392.00, 500], // Sol La Sol
-        [329.63, 1500],                               // Mi
-        [587.33, 1000], [587.33, 500],               // Re' Re'
-        [493.88, 1500],                               // Si
-        [523.25, 1000], [523.25, 500],               // Do' Do'
-        [392.00, 1500],                               // Sol
-
-        [440.00, 1000], [440.00, 500],               // La La
-        [523.25, 750], [493.88, 250], [440.00, 500], // Do' Si La
-        [392.00, 750], [440.00, 250], [392.00, 500], // Sol La Sol
-        [329.63, 1500],                               // Mi
-
-        [440.00, 1000], [440.00, 500],               // La La
-        [523.25, 750], [493.88, 250], [440.00, 500], // Do' Si La
-        [392.00, 750], [440.00, 250], [392.00, 500], // Sol La Sol
-        [329.63, 1500],                               // Mi
-
-        [587.33, 1000], [587.33, 500],               // Re' Re'
-        [698.46, 750], [587.33, 250], [493.88, 500], // Fa' Re' Si
-        [523.25, 1500],                               // Do'
-        [659.25, 1500],                               // Mi'
-        [523.25, 750], [392.00, 250], [329.63, 500], // Do' Sol Mi
-        [392.00, 750], [349.23, 250], [293.66, 500], // Sol Fa Re
-        [261.63, 2000]                                // Do
-      ];
-    }
-
-    startMusic() {
-      if (this.isPlaying) return;
-      this.isPlaying = true;
-
-      // Try playing mp3 first
-      const playPromise = this.audio.play();
-      if (playPromise !== undefined) {
-        playPromise
-          .then(() => {
-            this.updateUi(true);
-          })
-          .catch(() => {
-            // If local mp3 not found or blocked, fall back to Web Audio API Music Box Synth!
-            this.startSynth();
-          });
-      } else {
-        this.startSynth();
-      }
-    }
-
-    pauseMusic() {
-      this.isPlaying = false;
-      this.audio.pause();
-      if (this.synthActive) {
-        this.stopSynth();
-      }
-      this.updateUi(false);
-    }
-
-    toggle() {
-      if (this.isPlaying) {
-        this.pauseMusic();
-      } else {
-        this.startMusic();
-      }
-    }
-
-    updateUi(playing) {
-      const disc = document.getElementById('musicDisc');
-      if (disc) {
-        if (playing) {
-          disc.classList.add('rotating');
-        } else {
-          disc.classList.remove('rotating');
-        }
-      }
-    }
-
-    startSynth() {
-      try {
-        const AudioContext = window.AudioContext || window.webkitAudioContext;
-        if (!AudioContext) return;
-        if (!this.synthContext) {
-          this.synthContext = new AudioContext();
-        }
-        if (this.synthContext.state === 'suspended') {
-          this.synthContext.resume();
-        }
-        this.synthActive = true;
-        this.playMelodyStep(0);
-        this.updateUi(true);
-      } catch (e) {
-        console.warn('Synth playback failed:', e);
-      }
-    }
-
-    stopSynth() {
-      this.synthActive = false;
-      if (this.currentTimeout) {
-        clearTimeout(this.currentTimeout);
-        this.currentTimeout = null;
-      }
-    }
-
-    playMelodyStep(index) {
-      if (!this.synthActive || !this.isPlaying) return;
-      if (index >= this.melody.length) index = 0;
-
-      const [freq, duration] = this.melody[index];
-      this.playChime(freq, duration / 1000);
-
-      this.currentTimeout = setTimeout(() => {
-        this.playMelodyStep(index + 1);
-      }, duration);
-    }
-
-    playChime(freq, dur) {
-      if (!this.synthContext) return;
-      const t = this.synthContext.currentTime;
-
-      // Gentle celesta chime / bell sound
-      const osc = this.synthContext.createOscillator();
-      const gain = this.synthContext.createGain();
-
-      osc.type = 'sine';
-      osc.frequency.setValueAtTime(freq, t);
-
-      // Warm overtone
-      const osc2 = this.synthContext.createOscillator();
-      const gain2 = this.synthContext.createGain();
-      osc2.type = 'triangle';
-      osc2.frequency.setValueAtTime(freq * 2, t);
-
-      gain.gain.setValueAtTime(0, t);
-      gain.gain.linearRampToValueAtTime(0.18, t + 0.02);
-      gain.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-
-      gain2.gain.setValueAtTime(0, t);
-      gain2.gain.linearRampToValueAtTime(0.05, t + 0.02);
-      gain2.gain.exponentialRampToValueAtTime(0.0001, t + dur * 0.7);
-
-      osc.connect(gain);
-      osc2.connect(gain2);
-      gain.connect(this.synthContext.destination);
-      gain2.connect(this.synthContext.destination);
-
-      osc.start(t);
-      osc2.start(t);
-      osc.stop(t + dur);
-      osc2.stop(t + dur);
-    }
-  }
-
-  const musicPlayer = new ChristmasMusicPlayer();
-
-  // Floating Audio Toggle
-  const audioControl = document.getElementById('audioControl');
-  if (audioControl) {
-    audioControl.addEventListener('click', () => {
-      musicPlayer.toggle();
-    });
-  }
-
-  // ==========================================================
-  // 5. "BUKA UNDANGAN" COVER INTERACTION
-  // ==========================================================
-  const btnOpen = document.getElementById('btnOpenInvitation');
-  const coverOverlay = document.getElementById('welcomeCover');
-
-  if (btnOpen && coverOverlay) {
-    btnOpen.addEventListener('click', () => {
-      coverOverlay.classList.add('hide-cover');
-      musicPlayer.startMusic();
-      
-      // Smooth scroll slightly to top of main content
-      window.scrollTo({ top: 0, behavior: 'smooth' });
-    });
-  }
-
-  // ==========================================================
-  // 6. COUNTDOWN TIMER TO 1 DESEMBER 2026, 17:00:00 WIB
-  // ==========================================================
-  const targetDate = new Date('2026-12-01T17:00:00+07:00').getTime();
-
-  function updateCountdown() {
-    const now = new Date().getTime();
-    const diff = targetDate - now;
-
-    const daysEl = document.getElementById('days');
-    const hoursEl = document.getElementById('hours');
-    const minutesEl = document.getElementById('minutes');
-    const secondsEl = document.getElementById('seconds');
-
-    if (!daysEl) return;
-
-    if (diff <= 0) {
-      daysEl.textContent = '00';
-      hoursEl.textContent = '00';
-      minutesEl.textContent = '00';
-      secondsEl.textContent = '00';
-      return;
-    }
-
-    const days = Math.floor(diff / (1000 * 60 * 60 * 24));
-    const hours = Math.floor((diff % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60));
-    const minutes = Math.floor((diff % (1000 * 60 * 60)) / (1000 * 60));
-    const seconds = Math.floor((diff % (1000 * 60)) / 1000);
-
-    daysEl.textContent = String(days).padStart(2, '0');
-    hoursEl.textContent = String(hours).padStart(2, '0');
-    minutesEl.textContent = String(minutes).padStart(2, '0');
-    secondsEl.textContent = String(seconds).padStart(2, '0');
-  }
-
-  setInterval(updateCountdown, 1000);
-  updateCountdown();
-
-  // ==========================================================
-  // 7. LIGHTBOX MODAL (Image Zoom)
-  // ==========================================================
-  window.openLightbox = function(src, caption) {
-    const modal = document.getElementById('lightboxModal');
-    const img = document.getElementById('lightboxImg');
-    const cap = document.getElementById('lightboxCaption');
-    if (modal && img) {
-      img.src = src;
-      if (cap) cap.textContent = caption || '';
-      modal.classList.add('active');
-    }
-  };
-
-  window.closeLightbox = function() {
-    const modal = document.getElementById('lightboxModal');
-    if (modal) modal.classList.remove('active');
-  };
-
-  const posterFrame = document.querySelector('.poster-frame');
-  if (posterFrame) {
-    posterFrame.addEventListener('click', () => {
-      window.openLightbox('assets/images/poster.jpg', 'Undangan Ibadah Perayaan Natal GBI Karang Mulya 2026');
-    });
-  }
-
-  // ==========================================================
-  // 8. RSVP & GUESTBOOK (Local Storage + Backend Sync)
-  // ==========================================================
-  const rsvpForm = document.getElementById('rsvpForm');
-  const messagesContainer = document.getElementById('messagesContainer');
-  const rsvpCountEl = document.getElementById('rsvpCount');
-
-  // Initial heartwarming Christmas wishes
-  const initialMessages = [
+  const DEFAULT_FRAMES = [
     {
-      name: "Pdt. Junjun & Keluarga",
-      status: "Hadir",
-      message: "Selamat menyambut Natal 2026 bagi seluruh jemaat dan sahabat terkasih. Kiranya Terang Kristus senantiasa memimpin setiap langkah hidup kita.",
-      time: "24 Nov 2026, 09:15"
-    },
-    {
-      name: "Panitia Natal GBI Karang Mulya",
-      status: "Hadir",
-      message: "Puji Tuhan, persiapan ibadah perayaan Natal berjalan dengan sukacita. Kami rindu bersekutu bersama Bapak/Ibu/Sdr/i sekalian dalam hadirat Tuhan.",
-      time: "24 Nov 2026, 10:40"
-    },
-    {
-      name: "Bpk. Chentauri S & Keluarga",
-      status: "Hadir",
-      message: "Mari kita bersama merayakan kelahiran Sang Terang Dunia. Tuhan Yesus memberkati kita semua melimpah-limpah!",
-      time: "24 Nov 2026, 11:20"
+      id: 'gbi-natal-2026',
+      name: 'Perayaan Natal GBI Karang Mulya',
+      src: 'assets/images/twibbon-natal.png',
+      builtIn: true,
+      // Normalized ellipse inside the golden wreath ring (measured from 1024x576 frame)
+      innerEllipse: { cx: 0.513, cy: 0.478, rx: 0.336, ry: 0.448 }
     }
   ];
 
-  function getStoredMessages() {
-    const local = localStorage.getItem('gbi_natal_ucapan');
-    if (local) {
-      try {
-        return JSON.parse(local);
-      } catch (e) {
-        return initialMessages;
-      }
+  const state = {
+    frames: [],
+    activeFrameId: 'gbi-natal-2026',
+    frameImg: null,
+    photoImg: null,
+    // Photo transform relative to canvas center
+    offsetX: 0,
+    offsetY: 0,
+    scale: 1,
+    baseScale: 1,
+    rotation: 0,
+    flipH: false,
+    filter: 'none',
+    bgStyle: 'christmas',
+    useInnerMask: true,
+    pendingCustomFrameDataUrl: null,
+    lastExportBlob: null
+  };
+
+  // =========================================================================
+  // 3. LOAD & MANAGE TWIBBON FRAMES
+  // =========================================================================
+  function loadCustomFrames() {
+    try {
+      const raw = localStorage.getItem(CUSTOM_FRAMES_KEY);
+      const parsed = raw ? JSON.parse(raw) : [];
+      return Array.isArray(parsed) ? parsed : [];
+    } catch {
+      return [];
     }
-    return initialMessages;
   }
 
-  function saveStoredMessages(msgs) {
-    localStorage.setItem('gbi_natal_ucapan', JSON.stringify(msgs));
+  function saveCustomFrames() {
+    const customs = state.frames.filter(f => !f.builtIn);
+    try {
+      localStorage.setItem(CUSTOM_FRAMES_KEY, JSON.stringify(customs));
+    } catch {
+      // Storage quota exceeded: keep in memory for current session
+      showToast('Bingkai aktif untuk sesi ini (ukuran gambar besar).');
+    }
   }
 
-  function renderMessages(msgs) {
-    if (!messagesContainer) return;
-    messagesContainer.innerHTML = '';
-    if (rsvpCountEl) rsvpCountEl.textContent = msgs.length;
+  function initFrames() {
+    state.frames = [...DEFAULT_FRAMES, ...loadCustomFrames()];
+    renderFramesList();
+    selectFrame(state.frames[0].id);
+  }
 
-    msgs.forEach(item => {
-      const card = document.createElement('div');
-      card.className = 'message-card';
+  function renderFramesList() {
+    framesList.innerHTML = '';
+    state.frames.forEach(frame => {
+      const item = document.createElement('div');
+      item.className = 'frame-item' + (frame.id === state.activeFrameId ? ' active' : '');
+      item.innerHTML = `
+        <img class="frame-thumb" src="${frame.src}" alt="${escapeHtml(frame.name)}">
+        <div class="frame-meta">
+          <span class="frame-name" title="${escapeHtml(frame.name)}">${escapeHtml(frame.name)}</span>
+          <span class="frame-tag">${frame.builtIn ? 'Resmi' : 'Kustom'}</span>
+        </div>
+      `;
 
-      let statusBadge = '';
-      if (item.status === 'Hadir') {
-        statusBadge = '<span class="badge-status badge-hadir">Hadir</span>';
-      } else if (item.status === 'Masih Diusahakan') {
-        statusBadge = '<span class="badge-status badge-ragu">Diusahakan</span>';
-      } else {
-        statusBadge = '<span class="badge-status badge-tidak">Berhalangan</span>';
+      if (!frame.builtIn) {
+        const delBtn = document.createElement('button');
+        delBtn.type = 'button';
+        delBtn.className = 'frame-delete';
+        delBtn.title = 'Hapus bingkai';
+        delBtn.innerHTML = '<i class="fa-solid fa-xmark"></i>';
+        delBtn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          deleteCustomFrame(frame.id);
+        });
+        item.appendChild(delBtn);
       }
 
-      card.innerHTML = `
-        <div class="msg-header">
-          <span class="msg-name">${escapeHtml(item.name)}</span>
-          ${statusBadge}
-        </div>
-        <p class="msg-text">${escapeHtml(item.message)}</p>
-        <span class="msg-time"><i class="fa-regular fa-clock"></i> ${escapeHtml(item.time)}</span>
-      `;
-      messagesContainer.appendChild(card);
+      item.addEventListener('click', () => selectFrame(frame.id));
+      framesList.appendChild(item);
     });
+  }
+
+  function selectFrame(frameId) {
+    const frame = state.frames.find(f => f.id === frameId) || state.frames[0];
+    if (!frame) return;
+
+    state.activeFrameId = frame.id;
+    activeFrameTitle.textContent = frame.name;
+
+    // Show inner mask toggle only when frame defines an inner ellipse
+    const hasEllipse = Boolean(frame.innerEllipse);
+    maskToggleWrap.style.display = hasEllipse ? 'flex' : 'none';
+    state.useInnerMask = hasEllipse;
+    toggleInnerMask.checked = hasEllipse;
+
+    const img = new Image();
+    img.crossOrigin = 'anonymous';
+    img.onload = () => {
+      state.frameImg = img;
+      // Match canvas dimensions to frame's natural aspect ratio (capped around 1280px for smooth live editing)
+      const maxDim = 1280;
+      const ratio = Math.min(1, maxDim / Math.max(img.naturalWidth, img.naturalHeight));
+      canvas.width = Math.round(img.naturalWidth * ratio);
+      canvas.height = Math.round(img.naturalHeight * ratio);
+
+      aspectBadge.textContent = formatAspectLabel(img.naturalWidth, img.naturalHeight);
+
+      if (state.photoImg) {
+        fitPhotoToCanvas();
+      }
+      renderCanvas();
+    };
+    img.src = frame.src;
+
+    renderFramesList();
+  }
+
+  function deleteCustomFrame(frameId) {
+    state.frames = state.frames.filter(f => f.id !== frameId);
+    saveCustomFrames();
+    if (state.activeFrameId === frameId) {
+      selectFrame(state.frames[0].id);
+    } else {
+      renderFramesList();
+    }
+  }
+
+  function formatAspectLabel(w, h) {
+    const r = w / h;
+    if (Math.abs(r - 1) < 0.05) return '1:1 Square';
+    if (Math.abs(r - 16 / 9) < 0.08) return '16:9 HD';
+    if (Math.abs(r - 4 / 5) < 0.08) return '4:5 Portrait';
+    if (Math.abs(r - 9 / 16) < 0.08) return '9:16 Story';
+    return `${w}×${h}`;
+  }
+
+  // =========================================================================
+  // 4. PHOTO UPLOAD & FITTING
+  // =========================================================================
+  function loadPhotoFromSrc(src) {
+    const img = new Image();
+    img.crossOrigin = 'anonymous';
+    img.onload = () => {
+      state.photoImg = img;
+      fitPhotoToCanvas();
+      setControlsEnabled(true);
+      canvasWrapper.classList.add('has-photo');
+      uploadBtnText.textContent = 'Ganti Foto';
+      renderCanvas();
+    };
+    img.onerror = () => {
+      alert('Gagal memuat foto. Pastikan file berupa gambar JPG, PNG, atau WEBP.');
+    };
+    img.src = src;
+  }
+
+  function handlePhotoFile(file) {
+    if (!file || !file.type.startsWith('image/')) {
+      alert('Silakan pilih file gambar (JPG, PNG, atau WEBP).');
+      return;
+    }
+    const reader = new FileReader();
+    reader.onload = (ev) => loadPhotoFromSrc(ev.target.result);
+    reader.readAsDataURL(file);
+  }
+
+  function fitPhotoToCanvas() {
+    if (!state.photoImg) return;
+    const activeFrame = state.frames.find(f => f.id === state.activeFrameId);
+    let targetW = canvas.width;
+    let targetH = canvas.height;
+    let cx = 0;
+    let cy = 0;
+
+    if (activeFrame && activeFrame.innerEllipse && state.useInnerMask) {
+      targetW = canvas.width * activeFrame.innerEllipse.rx * 2.08;
+      targetH = canvas.height * activeFrame.innerEllipse.ry * 2.08;
+      cx = (activeFrame.innerEllipse.cx - 0.5) * canvas.width;
+      cy = (activeFrame.innerEllipse.cy - 0.5) * canvas.height;
+    }
+
+    // Cover fit
+    const scaleX = targetW / state.photoImg.naturalWidth;
+    const scaleY = targetH / state.photoImg.naturalHeight;
+    state.baseScale = Math.max(scaleX, scaleY);
+    state.scale = 1;
+    state.offsetX = cx;
+    state.offsetY = cy;
+    state.rotation = 0;
+    state.flipH = false;
+
+    syncSliders();
+  }
+
+  function setControlsEnabled(enabled) {
+    const controls = [
+      btnDownload, btnResetPhoto, zoomRange, btnZoomOut, btnZoomIn,
+      rotateRange, btnRotateLeft, btnRotateRight, btnFlipH, btnCenter, btnRemovePhoto
+    ];
+    controls.forEach(el => {
+      if (el) el.disabled = !enabled;
+    });
+  }
+
+  function syncSliders() {
+    const pct = Math.round(state.scale * 100);
+    zoomRange.value = clamp(pct, 30, 300);
+    zoomValue.textContent = `${pct}%`;
+
+    const deg = Math.round(state.rotation);
+    rotateRange.value = clamp(deg, -180, 180);
+    rotateValue.textContent = `${deg}°`;
+  }
+
+  // =========================================================================
+  // 5. CANVAS RENDERING (LIVE & HIGH-RES EXPORT)
+  // =========================================================================
+  function getCssFilter(filterName) {
+    switch (filterName) {
+      case 'bright': return 'brightness(1.12) contrast(1.04)';
+      case 'warm': return 'sepia(0.18) saturate(1.18) brightness(1.05)';
+      case 'vivid': return 'contrast(1.14) saturate(1.22)';
+      case 'bw': return 'grayscale(1) contrast(1.1)';
+      default: return 'none';
+    }
+  }
+
+  function drawBackground(targetCtx, w, h) {
+    if (state.bgStyle === 'transparent') return;
+
+    if (state.bgStyle === 'white') {
+      targetCtx.fillStyle = '#ffffff';
+      targetCtx.fillRect(0, 0, w, h);
+    } else if (state.bgStyle === 'dark') {
+      const g = targetCtx.createRadialGradient(w * 0.5, h * 0.45, w * 0.05, w * 0.5, h * 0.5, w * 0.72);
+      g.addColorStop(0, '#2a181a');
+      g.addColorStop(1, '#0b0506');
+      targetCtx.fillStyle = g;
+      targetCtx.fillRect(0, 0, w, h);
+    } else if (state.bgStyle === 'pine') {
+      const g = targetCtx.createRadialGradient(w * 0.5, h * 0.45, w * 0.05, w * 0.5, h * 0.5, w * 0.72);
+      g.addColorStop(0, '#1e633c');
+      g.addColorStop(1, '#092414');
+      targetCtx.fillStyle = g;
+      targetCtx.fillRect(0, 0, w, h);
+    } else {
+      // Christmas burgundy glow
+      const g = targetCtx.createRadialGradient(w * 0.5, h * 0.45, w * 0.06, w * 0.5, h * 0.5, w * 0.72);
+      g.addColorStop(0, '#8d1922');
+      g.addColorStop(0.58, '#4a0c12');
+      g.addColorStop(1, '#220407');
+      targetCtx.fillStyle = g;
+      targetCtx.fillRect(0, 0, w, h);
+    }
+  }
+
+  function renderToContext(targetCtx, w, h) {
+    const scaleFactor = w / canvas.width;
+    const activeFrame = state.frames.find(f => f.id === state.activeFrameId);
+
+    targetCtx.clearRect(0, 0, w, h);
+
+    // 1. Background
+    drawBackground(targetCtx, w, h);
+
+    // 2. User Photo Layer (underneath Twibbon)
+    if (state.photoImg) {
+      targetCtx.save();
+
+      if (activeFrame && activeFrame.innerEllipse && state.useInnerMask) {
+        const e = activeFrame.innerEllipse;
+        targetCtx.beginPath();
+        targetCtx.ellipse(e.cx * w, e.cy * h, e.rx * w, e.ry * h, 0, 0, Math.PI * 2);
+        targetCtx.clip();
+      }
+
+      targetCtx.translate(w / 2 + state.offsetX * scaleFactor, h / 2 + state.offsetY * scaleFactor);
+      targetCtx.rotate((state.rotation * Math.PI) / 180);
+      const totalScale = state.baseScale * state.scale * scaleFactor;
+      targetCtx.scale(state.flipH ? -totalScale : totalScale, totalScale);
+
+      targetCtx.filter = getCssFilter(state.filter);
+      targetCtx.drawImage(
+        state.photoImg,
+        -state.photoImg.naturalWidth / 2,
+        -state.photoImg.naturalHeight / 2
+      );
+      targetCtx.restore();
+    } else if (activeFrame && activeFrame.innerEllipse) {
+      // Soft subtle inner glow placeholder when no photo yet
+      targetCtx.save();
+      const e = activeFrame.innerEllipse;
+      targetCtx.beginPath();
+      targetCtx.ellipse(e.cx * w, e.cy * h, e.rx * w, e.ry * h, 0, 0, Math.PI * 2);
+      targetCtx.fillStyle = 'rgba(255, 250, 242, 0.08)';
+      targetCtx.fill();
+      targetCtx.restore();
+    }
+
+    // 3. Twibbon Frame Overlay
+    if (state.frameImg) {
+      targetCtx.drawImage(state.frameImg, 0, 0, w, h);
+    }
+  }
+
+  function renderCanvas() {
+    renderToContext(ctx, canvas.width, canvas.height);
+  }
+
+  // =========================================================================
+  // 6. DIRECT CANVAS INTERACTION (DRAG, WHEEL ZOOM, PINCH-TO-ZOOM)
+  // =========================================================================
+  let isDragging = false;
+  let dragStartX = 0;
+  let dragStartY = 0;
+  let initialOffsetX = 0;
+  let initialOffsetY = 0;
+  let pinchStartDist = 0;
+  let pinchStartScale = 1;
+
+  function getCanvasScaleRatio() {
+    const rect = canvas.getBoundingClientRect();
+    return rect.width > 0 ? canvas.width / rect.width : 1;
+  }
+
+  // Click empty canvas -> open file picker
+  canvasWrapper.addEventListener('click', () => {
+    if (!state.photoImg) {
+      photoInput.click();
+    }
+  });
+
+  // Drag & drop image file onto canvas
+  ['dragenter', 'dragover'].forEach(evt => {
+    canvasWrapper.addEventListener(evt, (e) => {
+      e.preventDefault();
+      canvasWrapper.classList.add('drag-over');
+    });
+  });
+
+  ['dragleave', 'drop'].forEach(evt => {
+    canvasWrapper.addEventListener(evt, (e) => {
+      e.preventDefault();
+      canvasWrapper.classList.remove('drag-over');
+    });
+  });
+
+  canvasWrapper.addEventListener('drop', (e) => {
+    const file = e.dataTransfer?.files?.[0];
+    if (file) handlePhotoFile(file);
+  });
+
+  // Mouse pan
+  canvasWrapper.addEventListener('mousedown', (e) => {
+    if (!state.photoImg) return;
+    isDragging = true;
+    dragStartX = e.clientX;
+    dragStartY = e.clientY;
+    initialOffsetX = state.offsetX;
+    initialOffsetY = state.offsetY;
+    canvasWrapper.classList.add('dragging');
+  });
+
+  window.addEventListener('mousemove', (e) => {
+    if (!isDragging) return;
+    const ratio = getCanvasScaleRatio();
+    state.offsetX = initialOffsetX + (e.clientX - dragStartX) * ratio;
+    state.offsetY = initialOffsetY + (e.clientY - dragStartY) * ratio;
+    renderCanvas();
+  });
+
+  window.addEventListener('mouseup', () => {
+    if (!isDragging) return;
+    isDragging = false;
+    canvasWrapper.classList.remove('dragging');
+  });
+
+  // Wheel zoom
+  canvasWrapper.addEventListener('wheel', (e) => {
+    if (!state.photoImg) return;
+    e.preventDefault();
+    const delta = e.deltaY < 0 ? 0.06 : -0.06;
+    state.scale = clamp(state.scale + delta, 0.3, 3.0);
+    syncSliders();
+    renderCanvas();
+  }, { passive: false });
+
+  // Touch pan & pinch-to-zoom
+  canvasWrapper.addEventListener('touchstart', (e) => {
+    if (!state.photoImg) return;
+    if (e.touches.length === 1) {
+      isDragging = true;
+      dragStartX = e.touches[0].clientX;
+      dragStartY = e.touches[0].clientY;
+      initialOffsetX = state.offsetX;
+      initialOffsetY = state.offsetY;
+      canvasWrapper.classList.add('dragging');
+    } else if (e.touches.length === 2) {
+      isDragging = false;
+      pinchStartDist = getTouchDistance(e.touches);
+      pinchStartScale = state.scale;
+    }
+  }, { passive: true });
+
+  canvasWrapper.addEventListener('touchmove', (e) => {
+    if (!state.photoImg) return;
+    if (e.touches.length === 1 && isDragging) {
+      e.preventDefault();
+      const ratio = getCanvasScaleRatio();
+      state.offsetX = initialOffsetX + (e.touches[0].clientX - dragStartX) * ratio;
+      state.offsetY = initialOffsetY + (e.touches[0].clientY - dragStartY) * ratio;
+      renderCanvas();
+    } else if (e.touches.length === 2 && pinchStartDist > 0) {
+      e.preventDefault();
+      const dist = getTouchDistance(e.touches);
+      state.scale = clamp(pinchStartScale * (dist / pinchStartDist), 0.3, 3.0);
+      syncSliders();
+      renderCanvas();
+    }
+  }, { passive: false });
+
+  canvasWrapper.addEventListener('touchend', () => {
+    isDragging = false;
+    pinchStartDist = 0;
+    canvasWrapper.classList.remove('dragging');
+  });
+
+  function getTouchDistance(touches) {
+    const dx = touches[0].clientX - touches[1].clientX;
+    const dy = touches[0].clientY - touches[1].clientY;
+    return Math.hypot(dx, dy);
+  }
+
+  // =========================================================================
+  // 7. CONTROL EVENT LISTENERS
+  // =========================================================================
+  photoInput.addEventListener('change', (e) => {
+    const file = e.target.files?.[0];
+    if (file) handlePhotoFile(file);
+    photoInput.value = '';
+  });
+
+  btnSamplePhoto.addEventListener('click', () => {
+    loadPhotoFromSrc('assets/images/panitia.jpg');
+  });
+
+  zoomRange.addEventListener('input', () => {
+    state.scale = Number(zoomRange.value) / 100;
+    zoomValue.textContent = `${zoomRange.value}%`;
+    renderCanvas();
+  });
+
+  btnZoomOut.addEventListener('click', () => {
+    state.scale = clamp(state.scale - 0.1, 0.3, 3.0);
+    syncSliders();
+    renderCanvas();
+  });
+
+  btnZoomIn.addEventListener('click', () => {
+    state.scale = clamp(state.scale + 0.1, 0.3, 3.0);
+    syncSliders();
+    renderCanvas();
+  });
+
+  rotateRange.addEventListener('input', () => {
+    state.rotation = Number(rotateRange.value);
+    rotateValue.textContent = `${state.rotation}°`;
+    renderCanvas();
+  });
+
+  btnRotateLeft.addEventListener('click', () => {
+    state.rotation = normalizeAngle(state.rotation - 90);
+    syncSliders();
+    renderCanvas();
+  });
+
+  btnRotateRight.addEventListener('click', () => {
+    state.rotation = normalizeAngle(state.rotation + 90);
+    syncSliders();
+    renderCanvas();
+  });
+
+  btnFlipH.addEventListener('click', () => {
+    state.flipH = !state.flipH;
+    renderCanvas();
+  });
+
+  btnCenter.addEventListener('click', () => {
+    const activeFrame = state.frames.find(f => f.id === state.activeFrameId);
+    if (activeFrame && activeFrame.innerEllipse && state.useInnerMask) {
+      state.offsetX = (activeFrame.innerEllipse.cx - 0.5) * canvas.width;
+      state.offsetY = (activeFrame.innerEllipse.cy - 0.5) * canvas.height;
+    } else {
+      state.offsetX = 0;
+      state.offsetY = 0;
+    }
+    renderCanvas();
+  });
+
+  btnResetPhoto.addEventListener('click', () => {
+    state.filter = 'none';
+    updateActivePill(filterPills, '.pill', 'none', 'filter');
+    fitPhotoToCanvas();
+    renderCanvas();
+  });
+
+  btnRemovePhoto.addEventListener('click', () => {
+    state.photoImg = null;
+    canvasWrapper.classList.remove('has-photo');
+    uploadBtnText.textContent = 'Pilih Foto';
+    setControlsEnabled(false);
+    renderCanvas();
+  });
+
+  filterPills.addEventListener('click', (e) => {
+    const btn = e.target.closest('.pill');
+    if (!btn) return;
+    state.filter = btn.dataset.filter;
+    updateActivePill(filterPills, '.pill', state.filter, 'filter');
+    renderCanvas();
+  });
+
+  bgSwatches.addEventListener('click', (e) => {
+    const btn = e.target.closest('.swatch');
+    if (!btn) return;
+    state.bgStyle = btn.dataset.bg;
+    updateActivePill(bgSwatches, '.swatch', state.bgStyle, 'bg');
+    renderCanvas();
+  });
+
+  toggleInnerMask.addEventListener('change', () => {
+    state.useInnerMask = toggleInnerMask.checked;
+    if (state.photoImg) fitPhotoToCanvas();
+    renderCanvas();
+  });
+
+  function updateActivePill(container, selector, val, dataKey) {
+    container.querySelectorAll(selector).forEach(el => {
+      el.classList.toggle('active', el.dataset[dataKey] === val);
+    });
+  }
+
+  // =========================================================================
+  // 8. ADD CUSTOM TWIBBON FRAME FLOW
+  // =========================================================================
+  addTwibbonInput.addEventListener('change', (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    if (!file.type.startsWith('image/')) {
+      alert('Pilih file gambar PNG transparan untuk bingkai twibbon.');
+      return;
+    }
+
+    const reader = new FileReader();
+    reader.onload = (ev) => {
+      state.pendingCustomFrameDataUrl = ev.target.result;
+      newFramePreview.src = ev.target.result;
+      newFrameName.value = file.name.replace(/\.[^.]+$/, '').replace(/[_-]+/g, ' ');
+      openModal(addFrameModal);
+    };
+    reader.readAsDataURL(file);
+    addTwibbonInput.value = '';
+  });
+
+  btnConfirmAddFrame.addEventListener('click', () => {
+    if (!state.pendingCustomFrameDataUrl) return;
+    const title = newFrameName.value.trim() || `Twibbon Kustom ${state.frames.length}`;
+    const newFrame = {
+      id: 'custom-' + Date.now(),
+      name: title,
+      src: state.pendingCustomFrameDataUrl,
+      builtIn: false,
+      innerEllipse: null
+    };
+    state.frames.push(newFrame);
+    saveCustomFrames();
+    state.pendingCustomFrameDataUrl = null;
+    closeModal(addFrameModal);
+    selectFrame(newFrame.id);
+    showToast(`Bingkai "${title}" berhasil ditambahkan!`);
+  });
+
+  [closeAddFrameModal, btnCancelAddFrame].forEach(el => {
+    el.addEventListener('click', () => {
+      state.pendingCustomFrameDataUrl = null;
+      closeModal(addFrameModal);
+    });
+  });
+
+  // =========================================================================
+  // 9. HIGH-RES DOWNLOAD & MOBILE SHARE MODAL
+  // =========================================================================
+  btnDownload.addEventListener('click', () => {
+    if (!state.photoImg || !state.frameImg) return;
+
+    // Export at 2x HD resolution (up to 2048px wide)
+    const exportScale = Math.min(2, 2048 / Math.max(canvas.width, canvas.height));
+    const exportCanvas = document.createElement('canvas');
+    exportCanvas.width = Math.round(canvas.width * exportScale);
+    exportCanvas.height = Math.round(canvas.height * exportScale);
+    const exportCtx = exportCanvas.getContext('2d');
+
+    renderToContext(exportCtx, exportCanvas.width, exportCanvas.height);
+
+    const dataUrl = exportCanvas.toDataURL('image/png');
+    const cleanName = (userNameInput.value.trim() || 'GBI-Karang-Mulya')
+      .replace(/[^a-zA-Z0-9_-]+/g, '-');
+    const filename = `Twibbon-Natal-2026-${cleanName}.png`;
+
+    // Trigger instant download
+    const link = document.createElement('a');
+    link.href = dataUrl;
+    link.download = filename;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+
+    // Also show result preview modal (fallback for iOS/WhatsApp in-app browser & native share)
+    resultPreviewImg.src = dataUrl;
+    directDownloadLink.href = dataUrl;
+    directDownloadLink.download = filename;
+
+    exportCanvas.toBlob((blob) => {
+      state.lastExportBlob = blob;
+      if (blob && navigator.canShare) {
+        const testFile = new File([blob], filename, { type: 'image/png' });
+        btnNativeShare.style.display = navigator.canShare({ files: [testFile] }) ? 'inline-flex' : 'none';
+      } else {
+        btnNativeShare.style.display = 'none';
+      }
+    }, 'image/png');
+
+    openModal(resultModal);
+  });
+
+  btnNativeShare.addEventListener('click', async () => {
+    if (!state.lastExportBlob || !navigator.share) return;
+    try {
+      const file = new File([state.lastExportBlob], 'Twibbon-Natal-GBI-Karang-Mulya.png', { type: 'image/png' });
+      await navigator.share({
+        title: 'Twibbon Perayaan Natal GBI Karang Mulya 2026',
+        text: captionOutput.value,
+        files: [file]
+      });
+    } catch {
+      // User cancelled share dialog
+    }
+  });
+
+  closeResultModal.addEventListener('click', () => closeModal(resultModal));
+  [resultModal, addFrameModal].forEach(modal => {
+    modal.addEventListener('click', (e) => {
+      if (e.target === modal) closeModal(modal);
+    });
+  });
+
+  function openModal(el) {
+    el.classList.add('open');
+    el.setAttribute('aria-hidden', 'false');
+  }
+
+  function closeModal(el) {
+    el.classList.remove('open');
+    el.setAttribute('aria-hidden', 'true');
+  }
+
+  // =========================================================================
+  // 10. CAPTION GENERATOR & WHATSAPP SHARE
+  // =========================================================================
+  function getAppShareUrl() {
+    const url = window.location.href.split('?')[0];
+    if (url.startsWith('file:///')) return 'https://arnoldusdanar.github.io/undangan_natal/';
+    return url;
+  }
+
+  function updateCaption() {
+    const nama = userNameInput.value.trim();
+    const intro = nama
+      ? `Shalom! Saya *${nama}* siap menyambut dan merayakan:`
+      : `Shalom! Mari kita bersama-sama menyambut dan merayakan:`;
+
+    captionOutput.value =
+`🎄✨ *PERAYAAN NATAL GBI KARANG MULYA 2026* ✨🎄
+
+${intro}
+🌟 *"Terang Berawal dari Keluarga"* (Lukas 2:1-20)
+
+🗓️ Selasa, 1 Desember 2026
+⏰ Pukul 17.00 WIB
+📍 Gedung Gereja GBI Karang Mulya
+
+Yuk pasang fotomu juga pakai Twibbon resmi di sini:
+👉 ${getAppShareUrl()}
+
+Kiranya damai dan sukacita Natal senantiasa menyertai keluarga kita semua. Tuhan Yesus memberkati! 🙏🕊️
+#Natal2026 #GBIKarangMulya #TerangBerawalDariKeluarga`;
+  }
+
+  // Auto-fill guest name from URL ?to=... if present
+  const urlParams = new URLSearchParams(window.location.search);
+  const paramName = urlParams.get('to') || urlParams.get('nama');
+  if (paramName) {
+    userNameInput.value = decodeURIComponent(paramName).replace(/\+/g, ' ').trim();
+  }
+  updateCaption();
+  userNameInput.addEventListener('input', updateCaption);
+
+  btnCopyCaption.addEventListener('click', () => {
+    const text = captionOutput.value;
+    navigator.clipboard?.writeText(text)
+      .then(() => showToast('✅ Caption berhasil disalin! Siap di-paste ke WA / IG / FB.'))
+      .catch(() => {
+        captionOutput.select();
+        document.execCommand('copy');
+        showToast('✅ Caption berhasil disalin!');
+      });
+  });
+
+  btnShareWA.addEventListener('click', () => {
+    const waUrl = `https://api.whatsapp.com/send?text=${encodeURIComponent(captionOutput.value)}`;
+    window.open(waUrl, '_blank');
+  });
+
+  function showToast(msg) {
+    copyToast.textContent = msg;
+    clearTimeout(showToast._timer);
+    showToast._timer = setTimeout(() => {
+      copyToast.textContent = '';
+    }, 4000);
+  }
+
+  // =========================================================================
+  // 11. SUBTLE FALLING SNOW BACKGROUND
+  // =========================================================================
+  const snowCanvas = document.getElementById('snowCanvas');
+  if (snowCanvas) {
+    const sCtx = snowCanvas.getContext('2d');
+    let sw = (snowCanvas.width = window.innerWidth);
+    let sh = (snowCanvas.height = window.innerHeight);
+
+    window.addEventListener('resize', () => {
+      sw = snowCanvas.width = window.innerWidth;
+      sh = snowCanvas.height = window.innerHeight;
+    });
+
+    const count = Math.min(sw > 700 ? 40 : 22, 45);
+    const flakes = Array.from({ length: count }, () => ({
+      x: Math.random() * sw,
+      y: Math.random() * sh,
+      r: Math.random() * 2.2 + 0.8,
+      vy: Math.random() * 0.9 + 0.35,
+      alpha: Math.random() * 0.5 + 0.2
+    }));
+
+    let tick = 0;
+    function drawSnow() {
+      sCtx.clearRect(0, 0, sw, sh);
+      tick += 0.008;
+      for (const f of flakes) {
+        sCtx.beginPath();
+        sCtx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
+        sCtx.fillStyle = `rgba(255, 248, 235, ${f.alpha})`;
+        sCtx.fill();
+        f.y += f.vy;
+        f.x += Math.sin(tick + f.r) * 0.45;
+        if (f.y > sh + 4) {
+          f.y = -4;
+          f.x = Math.random() * sw;
+        }
+      }
+      requestAnimationFrame(drawSnow);
+    }
+    drawSnow();
+  }
+
+  // =========================================================================
+  // 12. HELPERS & INIT
+  // =========================================================================
+  function clamp(val, min, max) {
+    return Math.min(max, Math.max(min, val));
+  }
+
+  function normalizeAngle(deg) {
+    let a = ((deg + 180) % 360 + 360) % 360 - 180;
+    return a === -180 ? 180 : a;
   }
 
   function escapeHtml(str) {
@@ -450,151 +872,5 @@ document.addEventListener('DOMContentLoaded', () => {
       .replace(/"/g, '&quot;');
   }
 
-  // Load and render
-  let messages = getStoredMessages();
-  renderMessages(messages);
-
-  if (rsvpForm) {
-    rsvpForm.addEventListener('submit', (e) => {
-      e.preventDefault();
-
-      const name = document.getElementById('rsvpName').value.trim();
-      const status = document.getElementById('rsvpStatus').value;
-      const message = document.getElementById('rsvpMessage').value.trim();
-
-      if (!name || !message) return;
-
-      const dateNow = new Date();
-      const timeStr = dateNow.toLocaleDateString('id-ID', {
-        day: 'numeric',
-        month: 'short',
-        year: 'numeric'
-      }) + ', ' + String(dateNow.getHours()).padStart(2, '0') + ':' + String(dateNow.getMinutes()).padStart(2, '0');
-
-      const newMessage = {
-        name: name,
-        status: status,
-        message: message,
-        time: timeStr
-      };
-
-      messages.unshift(newMessage);
-      saveStoredMessages(messages);
-      renderMessages(messages);
-
-      // If on server, try sending to PHP api
-      fetch('api_ucapan.php', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(newMessage)
-      }).catch(() => {
-        // Safe to ignore on static file
-      });
-
-      // Clear input message
-      document.getElementById('rsvpMessage').value = '';
-      alert('Terima kasih atas konfirmasi kehadiran dan doa berkat yang telah disampaikan!');
-    });
-  }
-
-  // ==========================================================
-  // 9. WHATSAPP BROADCAST GENERATOR (Tool for Committee)
-  // ==========================================================
-  const btnCopyBroadcast = document.getElementById('btnCopyBroadcast');
-  const btnShareWA = document.getElementById('btnShareWA');
-  const copyAlert = document.getElementById('copyAlert');
-
-  function generateBroadcastText() {
-    const guestInput = document.getElementById('inputGuestWA').value.trim() || 'Bapak/Ibu/Saudara/i';
-    let base = document.getElementById('inputBaseUrl').value.trim();
-    if (!base) base = 'http://localhost/undanganNatal';
-
-    // Encode guest name for URL
-    const guestParam = encodeURIComponent(guestInput);
-    const linkWithParam = `${base}?to=${guestParam}`;
-
-    // Elegant, festive, official WhatsApp Broadcast format
-    const broadcastMsg = 
-`🕊️ *SHALOM - UNDANGAN PERAYAAN NATAL 2026* 🎄
-*GBI KARANG MULYA*
-
-Kepada Yth.
-*${guestInput}*
-di Tempat
-
-Salam sejahtera dalam kasih Tuhan kita Yesus Kristus,
-
-Dengan penuh sukacita dan ucapan syukur, kami mengundang Bapak/Ibu/Saudara/i untuk hadir bersekutu bersama dalam:
-
-🌟 *IBADAH & PERAYAAN NATAL GBI KARANG MULYA* 🌟
-
-📖 *Tema:*
-_"Terang di Tengah Kegelapan"_ (Yohanes 1:5)
-
-🎙️ *Pembicara:*
-*Isno Pandowo, S.H., M.H., CGCAE*
-
-🗓️ *Hari/Tanggal:*
-Selasa, 1 Desember 2026
-
-⏰ *Pukul:*
-17.00 WIB s/d Selesai
-
-📍 *Tempat:*
-*Gedung Gereja GBI Karang Mulya*
-
-━━━━━━━━━━━━━━━━━━━
-✉️ *Buka Undangan Digital & Informasi Lengkap di Link Berikut:*
-👉 ${linkWithParam}
-━━━━━━━━━━━━━━━━━━━
-
-Suatu kehormatan dan sukacita besar bagi kami apabila Bapak/Ibu/Saudara/i berkenan hadir bersama kami merayakan kelahiran Sang Juru Selamat.
-
-Tuhan Yesus memberkati senantiasa.
-
-*Salam & Hormat Kami,*
-• *Pdt. Junjun* (Gembala Sidang)
-• *Bpk. Chentauri S* (Ketua Panitia)
-• *Bpk. Jaryanto* (Sekretaris Panitia)
-_Keluarga Besar GBI Karang Mulya_`;
-
-    return { text: broadcastMsg, link: linkWithParam };
-  }
-
-  if (btnCopyBroadcast) {
-    btnCopyBroadcast.addEventListener('click', () => {
-      const data = generateBroadcastText();
-      navigator.clipboard.writeText(data.text).then(() => {
-        if (copyAlert) {
-          copyAlert.style.display = 'block';
-          setTimeout(() => {
-            copyAlert.style.display = 'none';
-          }, 4500);
-        }
-      }).catch(err => {
-        // Fallback copy
-        const temp = document.createElement('textarea');
-        temp.value = data.text;
-        document.body.appendChild(temp);
-        temp.select();
-        document.execCommand('copy');
-        document.body.removeChild(temp);
-        if (copyAlert) {
-          copyAlert.style.display = 'block';
-          setTimeout(() => {
-            copyAlert.style.display = 'none';
-          }, 4500);
-        }
-      });
-    });
-  }
-
-  if (btnShareWA) {
-    btnShareWA.addEventListener('click', () => {
-      const data = generateBroadcastText();
-      const waUrl = `https://api.whatsapp.com/send?text=${encodeURIComponent(data.text)}`;
-      window.open(waUrl, '_blank');
-    });
-  }
-
+  initFrames();
 });

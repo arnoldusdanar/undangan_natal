@@ -1,0 +1,332 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Undangan Ibadah Perayaan Natal - GBI Karang Mulya</title>
+  
+  <!-- Primary Meta Tags for Social Media / WhatsApp Preview -->
+  <meta name="title" content="Undangan Ibadah Perayaan Natal - GBI Karang Mulya">
+  <meta name="description" content="Tema: 'Terang di Tengah Kegelapan' (Yohanes 1:5) | Selasa, 1 Desember 2026 Pukul 17.00 WIB">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="🎄 Undangan Ibadah Perayaan Natal - GBI Karang Mulya">
+  <meta property="og:description" content="Tema: 'Terang di Tengah Kegelapan' (Yohanes 1:5) - Pembicara: Isno Pandowo, S.H., M.H., CGCAE">
+  <meta property="og:image" content="assets/images/poster.jpg">
+
+  <!-- Google Fonts & FontAwesome -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700;900&family=Great+Vibes&family=Montserrat:ital,wght@0,300;0,400;0,600;0,700;1,300&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+
+  <link rel="stylesheet" href="undangan.css">
+</head>
+<body>
+
+  <!-- Falling Snow Canvas Background -->
+  <canvas id="snowCanvas"></canvas>
+
+  <!-- COVER / OPENING ENVELOPE MODAL -->
+  <div id="welcomeCover" class="cover-overlay">
+    <div class="cover-card">
+      <div class="church-badge">
+        <i class="fa-solid fa-cross"></i>
+        <span>GBI KARANG MULYA</span>
+      </div>
+      
+      <p class="cover-subtitle">UNDANGAN RESMI</p>
+      <h1 class="cover-title">Perayaan Natal</h1>
+      <div class="ornament-divider">
+        <span class="line"></span>
+        <i class="fa-solid fa-star star-icon"></i>
+        <span class="line"></span>
+      </div>
+
+      <p class="theme-quote">"Terang di Tengah Kegelapan"<br><small>(Yohanes 1:5)</small></p>
+
+      <div class="guest-box">
+        <span class="guest-label">Kepada Yth. Bapak/Ibu/Sdr/i:</span>
+        <h3 id="guestNameCover" class="guest-name">Saudara/i yang Terkasih</h3>
+        <p class="guest-note">Mohon maaf apabila ada kesalahan penulisan nama/gelar</p>
+      </div>
+
+      <button id="btnOpenInvitation" class="btn-open">
+        <span class="btn-icon"><i class="fa-solid fa-envelope-open-text"></i></span>
+        <span class="btn-text">Buka Undangan</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- FLOATING AUDIO CONTROL -->
+  <div class="audio-control" id="audioControl" title="Putar / Hentikan Musik">
+    <div class="music-disc" id="musicDisc">
+      <i class="fa-solid fa-music"></i>
+    </div>
+    <span class="music-tooltip" id="musicTooltip">Musik Natal</span>
+  </div>
+
+  <!-- MAIN INVITATION CONTENT -->
+  <main id="mainContent" class="main-container">
+
+    <!-- HERO HEADER -->
+    <header class="hero-section">
+      <div class="church-logo-wrap">
+        <div class="cross-icon-circle">
+          <i class="fa-solid fa-cross"></i>
+        </div>
+        <h3 class="church-name">GEREJA BETHEL INDONESIA</h3>
+        <h2 class="sub-church">GBI KARANG MULYA</h2>
+      </div>
+
+      <div class="badge-pill">
+        <i class="fa-regular fa-calendar-check"></i> Ibadah & Perayaan Natal 2026
+      </div>
+
+      <h1 class="main-title">Terang di Tengah Kegelapan</h1>
+      
+      <div class="bible-verse">
+        <i class="fa-solid fa-quote-left quote-icon"></i>
+        <p class="verse-text">
+          "Terang itu bercahaya di dalam kegelapan dan kegelapan itu tidak menguasainya."
+        </p>
+        <span class="verse-ref">— Yohanes 1:5 —</span>
+      </div>
+    </header>
+
+    <!-- POSTER OFFICIAL CARD -->
+    <section class="poster-section">
+      <div class="poster-frame">
+        <img src="assets/images/poster.jpg" alt="Poster Perayaan Natal GBI Karang Mulya" class="poster-img" id="posterImg">
+        <div class="poster-glow"></div>
+      </div>
+      <p class="poster-caption"><i class="fa-solid fa-magnifying-glass-plus"></i> Klik poster untuk memperbesar</p>
+    </section>
+
+    <!-- COUNTDOWN TIMER -->
+    <section class="countdown-section">
+      <h3 class="section-title"><i class="fa-solid fa-hourglass-half"></i> Menghitung Hari Menuju Natal</h3>
+      <div class="countdown-grid">
+        <div class="timer-box">
+          <span class="timer-number" id="days">00</span>
+          <span class="timer-label">Hari</span>
+        </div>
+        <div class="timer-box">
+          <span class="timer-number" id="hours">00</span>
+          <span class="timer-label">Jam</span>
+        </div>
+        <div class="timer-box">
+          <span class="timer-number" id="minutes">00</span>
+          <span class="timer-label">Menit</span>
+        </div>
+        <div class="timer-box">
+          <span class="timer-number" id="seconds">00</span>
+          <span class="timer-label">Detik</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- EVENT DETAILS -->
+    <section class="event-details-section">
+      <h3 class="section-title"><i class="fa-solid fa-calendar-day"></i> Waktu & Tempat Pelaksanaan</h3>
+
+      <div class="details-card">
+        <div class="detail-item">
+          <div class="detail-icon"><i class="fa-regular fa-calendar-days"></i></div>
+          <div class="detail-info">
+            <span class="info-label">Hari & Tanggal</span>
+            <strong class="info-val">Selasa, 1 Desember 2026</strong>
+          </div>
+        </div>
+
+        <div class="detail-item">
+          <div class="detail-icon"><i class="fa-regular fa-clock"></i></div>
+          <div class="detail-info">
+            <span class="info-label">Waktu</span>
+            <strong class="info-val">Pukul 17.00 WIB s/d Selesai</strong>
+          </div>
+        </div>
+
+        <div class="detail-item">
+          <div class="detail-icon"><i class="fa-solid fa-map-location-dot"></i></div>
+          <div class="detail-info">
+            <span class="info-label">Tempat Ibadah</span>
+            <strong class="info-val">Gedung Gereja GBI Karang Mulya</strong>
+          </div>
+        </div>
+
+        <div class="detail-item speaker-item">
+          <div class="detail-icon speaker-icon"><i class="fa-solid fa-microphone-lines"></i></div>
+          <div class="detail-info">
+            <span class="info-label">Pembicara Firman Tuhan</span>
+            <strong class="info-val speaker-name">Isno Pandowo, S.H., M.H., CGCAE</strong>
+          </div>
+        </div>
+
+        <!-- ACTION BUTTONS -->
+        <div class="action-buttons">
+          <a id="btnCalendar" href="#" target="_blank" class="btn-action btn-calendar">
+            <i class="fa-solid fa-calendar-plus"></i> Simpan ke Google Calendar
+          </a>
+          <a id="btnMaps" href="https://maps.google.com/?q=GBI+Karang+Mulya" target="_blank" class="btn-action btn-maps">
+            <i class="fa-solid fa-location-arrow"></i> Petunjuk Arah (Google Maps)
+          </a>
+        </div>
+      </div>
+    </section>
+
+    <!-- LEADERSHIP & COMMITTEE -->
+    <section class="leadership-section">
+      <h3 class="section-title"><i class="fa-solid fa-users-rays"></i> Pelayan & Panitia Natal</h3>
+      
+      <div class="leadership-grid">
+        <div class="leader-card">
+          <div class="leader-role">Gembala Sidang</div>
+          <div class="leader-name">Pdt. Junjun</div>
+          <div class="church-sub">GBI Karang Mulya</div>
+        </div>
+        
+        <div class="leader-card">
+          <div class="leader-role">Ketua Panitia Natal</div>
+          <div class="leader-name">Bpk. Chentauri S</div>
+          <div class="church-sub">Panitia Natal 2026</div>
+        </div>
+
+        <div class="leader-card">
+          <div class="leader-role">Sekretaris Panitia</div>
+          <div class="leader-name">Bpk. Jaryanto</div>
+          <div class="church-sub">Panitia Natal 2026</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- PHOTO GALLERY -->
+    <section class="gallery-section">
+      <h3 class="section-title"><i class="fa-solid fa-images"></i> Galeri Kasih & Sukacita</h3>
+      <p class="section-subtitle">Momen kebersamaan, persekutuan jemaat, dan pelayanan anak-anak Tuhan</p>
+
+      <div class="gallery-grid">
+        <div class="gallery-item" onclick="openLightbox('assets/images/panitia.jpg', 'Kebersamaan Panitia & Pengerja')">
+          <img src="assets/images/panitia.jpg" alt="Panitia & Pelayan Ibadah GBI Karang Mulya">
+          <div class="gallery-overlay">
+            <i class="fa-solid fa-eye"></i>
+            <span>Panitia & Pelayan Ibadah</span>
+          </div>
+        </div>
+
+        <div class="gallery-item" onclick="openLightbox('assets/images/choir.jpg', 'Paduan Suara Anak Sekolah Minggu')">
+          <img src="assets/images/choir.jpg" alt="Paduan Suara Anak Sekolah Minggu">
+          <div class="gallery-overlay">
+            <i class="fa-solid fa-eye"></i>
+            <span>Paduan Suara Anak / Sekolah Minggu</span>
+          </div>
+        </div>
+
+        <div class="gallery-item" onclick="openLightbox('assets/images/jemaat.jpg', 'Kehangatan & Sukacita Jemaat')">
+          <img src="assets/images/jemaat.jpg" alt="Suasana Jemaat & Tamu Undangan">
+          <div class="gallery-overlay">
+            <i class="fa-solid fa-eye"></i>
+            <span>Suasana Jemaat & Tamu Undangan</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- RSVP & UCAPAN DOA -->
+    <section class="rsvp-section">
+      <h3 class="section-title"><i class="fa-solid fa-envelope"></i> Konfirmasi Kehadiran & Ucapan Doa</h3>
+      <p class="section-subtitle">Sampaikan doa dan konfirmasi kehadiran Anda demi kelancaran acara</p>
+
+      <div class="rsvp-card">
+        <form id="rsvpForm">
+          <div class="form-group">
+            <label for="rsvpName"><i class="fa-solid fa-user"></i> Nama Lengkap / Keluarga</label>
+            <input type="text" id="rsvpName" placeholder="Contoh: Keluarga Bpk. Andreas" required>
+          </div>
+
+          <div class="form-group">
+            <label for="rsvpStatus"><i class="fa-solid fa-circle-check"></i> Konfirmasi Kehadiran</label>
+            <select id="rsvpStatus" required>
+              <option value="Hadir">✅ Ya, Saya / Keluarga Akan Hadir</option>
+              <option value="Masih Diusahakan">⏳ Masih Diusahakan Hadir</option>
+              <option value="Berhalangan">❌ Maaf, Berhalangan Hadir</option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label for="rsvpMessage"><i class="fa-solid fa-comment-dots"></i> Ucapan Natal & Doa</label>
+            <textarea id="rsvpMessage" rows="3" placeholder="Tuliskan ucapan selamat Natal dan doa berkat..." required></textarea>
+          </div>
+
+          <button type="submit" class="btn-submit">
+            <i class="fa-solid fa-paper-plane"></i> Kirim Konfirmasi & Doa
+          </button>
+        </form>
+
+        <div class="guestbook-list" id="guestbookList">
+          <h4 class="guestbook-title"><i class="fa-solid fa-comments"></i> Ucapan & Doa yang Telah Masuk (<span id="rsvpCount">0</span>)</h4>
+          <div class="messages-container" id="messagesContainer">
+            <!-- Messages rendered dynamically -->
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- BROADCAST WA GENERATOR FOR COMMITTEE (PANITIA TOOL) -->
+    <section class="generator-section">
+      <div class="generator-card">
+        <div class="gen-header">
+          <i class="fa-brands fa-whatsapp gen-icon"></i>
+          <div>
+            <h4>Alat Bantu Panitia: Sebar Undangan Personal WA</h4>
+            <small>Ketik nama penerima untuk membuat link dan teks broadcast WA otomatis!</small>
+          </div>
+        </div>
+
+        <div class="gen-body">
+          <div class="form-group">
+            <label for="inputGuestWA">Nama Penerima / Tamu:</label>
+            <input type="text" id="inputGuestWA" placeholder="Contoh: Bpk. Daniel / Keluarga Ibu Maria">
+          </div>
+
+          <div class="form-group">
+            <label for="inputBaseUrl">Link Website Undangan:</label>
+            <input type="text" id="inputBaseUrl" value="http://localhost/undanganNatal">
+          </div>
+
+          <div class="gen-buttons">
+            <button id="btnCopyBroadcast" class="btn-gen btn-copy">
+              <i class="fa-solid fa-copy"></i> Salin Teks Broadcast WA
+            </button>
+            <button id="btnShareWA" class="btn-gen btn-whatsapp">
+              <i class="fa-brands fa-whatsapp"></i> Bagikan Langsung ke WA
+            </button>
+          </div>
+          
+          <div id="copyAlert" class="copy-alert" style="display: none;">
+            ✅ Teks broadcast berhasil disalin ke clipboard! Siap di-paste ke WhatsApp.
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- FOOTER -->
+    <footer class="footer-section">
+      <div class="footer-cross"><i class="fa-solid fa-cross"></i></div>
+      <p class="footer-blessing">
+        "Damai sejahtera Kristus dan sukacita Natal melingkupi kita semua."
+      </p>
+      <p class="footer-church">GBI KARANG MULYA &copy; 2026</p>
+    </footer>
+
+  </main>
+
+  <!-- LIGHTBOX MODAL FOR IMAGES -->
+  <div id="lightboxModal" class="lightbox-modal" onclick="closeLightbox()">
+    <span class="lightbox-close">&times;</span>
+    <img id="lightboxImg" class="lightbox-content" src="" alt="Zoom Foto">
+    <div id="lightboxCaption" class="lightbox-caption"></div>
+  </div>
+
+  <script src="undangan.js"></script>
+</body>
+</html>
