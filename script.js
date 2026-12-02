@@ -71,10 +71,21 @@ document.addEventListener('DOMContentLoaded', () => {
 
   const DEFAULT_FRAMES = [
     {
+      id: 'gbi-natal-terang',
+      name: 'Terang di Tengah Kegelapan (Yoh 1:5)',
+      src: 'assets/images/twibbon-terang-di-tengah-kegelapan.png',
+      builtIn: true,
+      themeLine: '*"Terang di Tengah Kegelapan"* (Yohanes 1:5)',
+      hashtag: '#TerangDiTengahKegelapan',
+      innerEllipse: null
+    },
+    {
       id: 'gbi-natal-2026',
-      name: 'Perayaan Natal GBI Karang Mulya',
+      name: 'Terang Berawal dari Keluarga (Luk 2:1-20)',
       src: 'assets/images/twibbon-natal.png',
       builtIn: true,
+      themeLine: '*"Terang Berawal dari Keluarga"* (Lukas 2:1-20)',
+      hashtag: '#TerangBerawalDariKeluarga',
       // Normalized ellipse inside the golden wreath ring (measured from 1024x576 frame)
       innerEllipse: { cx: 0.513, cy: 0.478, rx: 0.336, ry: 0.448 }
     }
@@ -82,7 +93,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
   const state = {
     frames: [],
-    activeFrameId: 'gbi-natal-2026',
+    activeFrameId: 'gbi-natal-terang',
     frameImg: null,
     photoImg: null,
     // Photo transform relative to canvas center
@@ -192,6 +203,7 @@ document.addEventListener('DOMContentLoaded', () => {
     img.src = frame.src;
 
     renderFramesList();
+    updateCaption();
   }
 
   function deleteCustomFrame(frameId) {
@@ -754,6 +766,9 @@ document.addEventListener('DOMContentLoaded', () => {
 
   function updateCaption() {
     const nama = userNameInput.value.trim();
+    const activeFrame = state.frames.find(f => f.id === state.activeFrameId);
+    const themeLine = activeFrame?.themeLine || '*"Terang di Tengah Kegelapan"* (Yohanes 1:5)';
+    const themeTag = activeFrame?.hashtag || '#TerangDiTengahKegelapan';
     const intro = nama
       ? `Shalom! Saya *${nama}* siap menyambut dan merayakan:`
       : `Shalom! Mari kita bersama-sama menyambut dan merayakan:`;
@@ -762,7 +777,7 @@ document.addEventListener('DOMContentLoaded', () => {
 `🎄✨ *PERAYAAN NATAL GBI KARANG MULYA 2026* ✨🎄
 
 ${intro}
-🌟 *"Terang Berawal dari Keluarga"* (Lukas 2:1-20)
+🌟 ${themeLine}
 
 🗓️ Selasa, 1 Desember 2026
 ⏰ Pukul 17.00 WIB
@@ -772,7 +787,7 @@ Yuk pasang fotomu juga pakai Twibbon resmi di sini:
 👉 ${getAppShareUrl()}
 
 Kiranya damai dan sukacita Natal senantiasa menyertai keluarga kita semua. Tuhan Yesus memberkati! 🙏🕊️
-#Natal2026 #GBIKarangMulya #TerangBerawalDariKeluarga`;
+#Natal2026 #GBIKarangMulya ${themeTag}`;
   }
 
   // Auto-fill guest name from URL ?to=... if present
